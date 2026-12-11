@@ -161,8 +161,8 @@
       html += '<td class="fam-phone">' + esc(f.phone) + "</td>";
       html += '<td><span class="fam-name">' + esc(f.childName) + "</span></td>";
       html += '<td><span class="fam-name">' + esc(f.gradeLabel.replace("الصف ", "")) + '</span><span class="fam-sub">' + esc(f.subjectLabel) + "</span></td>";
-      html += "<td>" + resultCell(f) + (f.effNote ? '<span class="fam-sub">' + esc(f.effNote) + "</span>" : "") + "</td>";
-      html += "<td>" + verdictCell(f) + "</td>";
+      html += "<td>" + resultCell(f) + "</td>";
+      html += "<td>" + verdictCell(f) + (f.effNote ? '<span class="fam-sub">' + esc(f.effNote) + "</span>" : "") + "</td>";
       html += '<td><a class="linkbtn" href="parent.html?family=' + encodeURIComponent(f.code) + '">افتح</a></td>';
       html += "</tr>";
     });
