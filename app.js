@@ -15,7 +15,7 @@
 
   var SUBJECTS = [
     { id: "math", label: "رياضيات" },
-    { id: "arabic", label: "عربي" }
+    { id: "ar", label: "عربي" }
   ];
 
   var AR = "٠١٢٣٤٥٦٧٨٩";
@@ -435,17 +435,32 @@
       html += '<div class="plan-head"><h3>' + g.skill.name + '</h3><span class="chip chip-warn">محتاج تدريب</span></div>';
       html += '<p class="plan-note">' + ar(g.skill.note || "") + "</p>";
       g.items.forEach(function (q) {
+        var done = state.practice[q.id] != null;
+        var ok = done && state.practice[q.id] === q.a;
         html += '<div class="pq" data-qid="' + q.id + '">';
         html += '<p class="pq-text">' + ar(q.t) + "</p>";
         html += '<div class="opts">';
         q.o.forEach(function (opt, i) {
-          html += '<button class="opt" data-act="popt" data-qid="' + q.id + '" data-i="' + i + '">';
+          var cls = "opt";
+          var attrs = done ? " disabled" : ' data-act="popt" data-qid="' + q.id + '"';
+          if (done) {
+            if (i === q.a) cls += " opt-ok";
+            else if (i === state.practice[q.id]) cls += " opt-bad";
+            else cls += " opt-dim";
+          }
+          html += '<button class="' + cls + '"' + attrs + ' data-i="' + i + '">';
           html += '<span class="opt-key">' + OPT_KEYS[i] + "</span>";
           html += '<span class="opt-val">' + ar(opt) + "</span>";
           html += "</button>";
         });
         html += "</div>";
-        html += '<div class="feedback" hidden></div>';
+        if (done) {
+          html += '<div class="feedback ' + (ok ? "fb-ok" : "fb-bad") + '">';
+          html += '<span class="fb-title">' + (ok ? '<span class="ok">صح</span>' : '<span class="bad">الإجابة الصح: ' + ar(q.o[q.a]) + "</span>") + "</span>" + ar(q.e || "");
+          html += "</div>";
+        } else {
+          html += '<div class="feedback" hidden></div>';
+        }
         html += "</div>";
       });
       html += "</div>";
@@ -459,11 +474,7 @@
 
     html += "</section>";
     setView(html);
-
-    if (!groups.length) {
-      var b = document.getElementById("recheckBtn");
-      if (b) b.disabled = false;
-    }
+    updatePractice();
   }
 
   function findPractice(qid) {
@@ -511,9 +522,13 @@
     var hint = document.getElementById("practiceHint");
     if (btn) btn.disabled = done < totalQ;
     if (hint) {
-      hint.textContent = done < totalQ
-        ? "لسه فاضل " + ar(totalQ - done) + " من " + ar(totalQ) + " أسئلة تدريب."
-        : "خلّصت أسئلة التدريب. اضغط «أعد التقييم على المهارات دي» عشان نشوف الفرق.";
+      if (totalQ === 0) {
+        hint.textContent = "تقدر تعيد التقييم على كل المهارات من غير تدريب.";
+      } else {
+        hint.textContent = done < totalQ
+          ? "لسه فاضل " + ar(totalQ - done) + " من " + ar(totalQ) + " أسئلة تدريب."
+          : "خلّصت أسئلة التدريب. اضغط «أعد التقييم على المهارات دي» عشان نشوف الفرق.";
+      }
     }
   }
 
