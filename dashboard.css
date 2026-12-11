@@ -82,10 +82,11 @@
 
 /* ---------- table (desktop) ---------- */
 
-.tablewrap{overflow:auto;max-height:74vh;border:1px solid var(--line);border-radius:16px;background:#fff}
+.tablewrap{overflow:visible;border:1px solid var(--line);border-radius:16px;background:#fff}
+@media (max-width:1099px){.tablewrap{overflow-x:auto}}
 table.fam{border-collapse:collapse;width:100%;font-size:13px}
 table.fam th{
-  position:sticky;top:0;z-index:1;
+  position:sticky;top:54px;z-index:2;
   background:#F7F0E3;color:var(--ink-2);font-weight:800;
   text-align:right;padding:10px 10px;white-space:nowrap;
   border-bottom:1px solid #E8DCC6;font-size:12px;
