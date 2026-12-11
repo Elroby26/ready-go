@@ -333,3 +333,15 @@ body{
   .screen{animation:none}
   .progress > span,.summary-bar > span{transition:none}
 }
+
+/* ---------- ملاحظة المعلم تحت كل مهارة ---------- */
+
+.map-hint{margin:8px 0 0;font-size:12.5px;line-height:1.7;font-weight:600;color:var(--muted)}
+.skill-advice{
+  margin:10px 0 0;padding:9px 11px;border-radius:12px;
+  background:var(--gold-soft);border:1px solid #EEDFBC;
+  font-size:13px;line-height:1.75;font-weight:600;color:#6B4A12;
+}
+.skill-advice b{font-weight:800;color:#8A5412}
+.skill.is-ok .skill-advice{background:var(--green-soft);border-color:#CFE3D8;color:#1D5140}
+.skill.is-ok .skill-advice b{color:#17553F}
