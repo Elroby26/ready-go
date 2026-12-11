@@ -37,12 +37,34 @@
 
   families.forEach(function (f) {
     var l = local[f.code];
+    var typed = l && typeof l.note === "string" ? l.note.trim() : "";
     f.local = !!l;
-    if (l) { localCount++; f.effVerdict = l.verdict || null; f.effNote = l.note || ""; f.effAt = l.at; }
-    else { f.effVerdict = f.verdict; f.effNote = f.note || ""; f.effAt = null; }
+    if (l) { localCount++; f.effVerdict = l.verdict || null; f.effAt = l.at; }
+    else { f.effVerdict = f.verdict; f.effAt = null; }
+    /* الملاحظة اللي ولي الأمر كتبها على الجهاز بتحل مكان الملاحظة المولّدة */
+    f.effNote = typed || f.note || "";
+    f.noteFromDevice = !!typed;
   });
 
-  var filters = { grade: "", subject: "", verdict: "", q: "" };
+  var filters = { grade: "", subject: "", verdict: "", q: "", note: "", noteKind: "" };
+
+  /* توحيد الحروف العربي عشان البحث يلاقي «الواجب» و«واجب» و«إمتحان» و«امتحان» */
+  function norm(v) {
+    return String(v == null ? "" : v)
+      .replace(/[\u064B-\u0652\u0670\u0640]/g, "")
+      .replace(/[أإآٱ]/g, "ا")
+      .replace(/ى/g, "ي")
+      .replace(/ة/g, "ه")
+      .replace(/ؤ/g, "و")
+      .replace(/ئ/g, "ي")
+      .replace(/[٠-٩]/g, function (d) { return String("٠١٢٣٤٥٦٧٨٩".indexOf(d)); })
+      .toLowerCase()
+      .replace(/\s+/g, " ")
+      .trim();
+  }
+  function normNoAl(v) {
+    return norm(v).replace(/(^| )ال/g, "$1");
+  }
   var wide = window.matchMedia ? window.matchMedia("(min-width:760px)") : null;
 
   function matches(f) {
@@ -53,10 +75,28 @@
     if (filters.q) {
       var q = filters.q.trim().toLowerCase();
       if (q) {
-        var hay = (f.code + " " + f.childName + " " + f.parentName + " " + f.phone).toLowerCase();
+        var hay = (f.code + " " + f.childName + " " + f.parentName + " " + f.phone + " " + f.effNote).toLowerCase();
         if (hay.indexOf(q) < 0) return false;
       }
     }
+    if (filters.note) {
+      var nq = norm(filters.note);
+      if (nq) {
+        var note = norm(f.effNote);
+        var loose = normNoAl(f.effNote);
+        var hit = note.indexOf(nq) >= 0 || loose.indexOf(normNoAl(nq)) >= 0;
+        if (!hit) {
+          var toks = nq.split(" ").filter(Boolean);
+          for (var t = 0; t < toks.length; t++) {
+            if (loose.indexOf(normNoAl(toks[t])) < 0) { hit = false; break; }
+            hit = true;
+          }
+        }
+        if (!hit) return false;
+      }
+    }
+    if (filters.noteKind === "device" && !f.noteFromDevice) return false;
+    if (filters.noteKind === "seed" && f.noteFromDevice) return false;
     return true;
   }
 
@@ -126,6 +166,8 @@
     ["up", "no", "unsure", "none"].forEach(function (k) { html += '<option value="' + k + '">' + V[k].full + "</option>"; });
     html += "</select></div>";
     html += '<div class="filter"><label for="fQ">بحث</label><input id="fQ" type="search" placeholder="كود، اسم طفل، ولي أمر، موبايل" autocomplete="off"></div>';
+    html += '<div class="filter"><label for="fNote">بحث في الملاحظات</label><input id="fNote" type="search" placeholder="كلمة من كلام ولي الأمر، مثال: الواجب" autocomplete="off"></div>';
+    html += '<div class="filter"><label for="fNoteKind">نوع الملاحظة</label><select id="fNoteKind"><option value="">كل الملاحظات</option><option value="device">مكتوبة من الجهاز</option><option value="seed">مولّدة</option></select></div>';
     html += "</div>";
     html += '<div class="filters-foot"><span class="showing" id="showing"></span><button class="linkbtn" data-act="clear">مسح الفلاتر</button></div>';
     html += "</div>";
@@ -139,6 +181,14 @@
     bars += "</span>";
     return '<span class="res-now">' + ar(f.afterMastered) + " من " + ar(total) + "</span> " + bars +
       '<span class="res-was">قبل التدريب: ' + ar(f.beforeMastered) + " من " + ar(total) + "</span>";
+  }
+
+  function noteCell(f) {
+    if (!f.effNote) return "";
+    var html = '<span class="fam-note">' + esc(f.effNote) + "</span>";
+    /* الملاحظة اللي من الجهاز عليها «من الجهاز» فوق عند الرأي، فمش بنكررها هنا */
+    if (!f.noteFromDevice) html += '<span class="note-tag note-tag--seed">مولّدة</span>';
+    return html;
   }
 
   function verdictCell(f) {
@@ -162,7 +212,7 @@
       html += '<td><span class="fam-name">' + esc(f.childName) + "</span></td>";
       html += '<td><span class="fam-name">' + esc(f.gradeLabel.replace("الصف ", "")) + '</span><span class="fam-sub">' + esc(f.subjectLabel) + "</span></td>";
       html += "<td>" + resultCell(f) + "</td>";
-      html += "<td>" + verdictCell(f) + (f.effNote ? '<span class="fam-sub">' + esc(f.effNote) + "</span>" : "") + "</td>";
+      html += '<td class="fam-verdict">' + verdictCell(f) + noteCell(f) + "</td>";
       html += '<td><a class="linkbtn" href="parent.html?family=' + encodeURIComponent(f.code) + '">افتح</a></td>';
       html += "</tr>";
     });
@@ -183,7 +233,9 @@
       html += "<div><span>نتيجة التقييم</span><span>" + ar(f.afterMastered) + " من " + ar(f.skills.length) + " مهارات (قبل: " + ar(f.beforeMastered) + ")</span></div>";
       html += "<div><span>رأي ولي الأمر</span><span>" + verdictCell(f) + "</span></div>";
       html += "</div>";
-      if (f.effNote) html += '<p class="fcard-note">' + esc(f.effNote) + "</p>";
+      if (f.effNote) {
+        html += '<p class="fcard-note">' + (f.noteFromDevice ? "" : '<span class="note-tag note-tag--seed">مولّدة</span> ') + esc(f.effNote) + "</p>";
+      }
       html += '<div class="fcard-foot"><span class="fcard-sub">' + esc(f.assessedAt) + '</span><a href="parent.html?family=' + encodeURIComponent(f.code) + '">افتح ملف الأسرة</a></div>';
       html += "</div>";
     });
@@ -196,7 +248,10 @@
     var el = document.getElementById("list");
     var showing = document.getElementById("showing");
     if (showing) {
-      showing.textContent = "عرض " + ar(list.length) + " من " + ar(families.length) + " أسرة";
+      var devCount = 0;
+      list.forEach(function (f) { if (f.noteFromDevice) devCount++; });
+      showing.textContent = "عرض " + ar(list.length) + " من " + ar(families.length) + " أسرة" +
+        (devCount ? " · منها " + ar(devCount) + " ملاحظة من الجهاز" : "");
     }
     if (!el) return;
     if (!list.length) {
@@ -209,7 +264,7 @@
   function renderShell() {
     var html = "";
     html += '<div class="demo-banner"><span class="tag">داتا وهمية</span><div><b>الصفحة دي بتشتغل على ١٠٠٠ أسرة مولّدة تلقائيًا للتجربة</b>';
-    html += "الأسماء والتليفونات والنتائج والآراء كلها وهمية، وبتتولد بنفس الشكل في كل مرة. الأرقام تحت بتوصف السجلات دي بس: مش نتائج أطفال حقيقيين، ومش عيّنة إحصائية، ومينفعش تتبني عليها أي استنتاج عن تحسّن الطلاب.</div></div>";
+    html += "الأسماء والتليفونات والنتائج والآراء والملاحظات كلها وهمية، وبتتولد بنفس الشكل في كل مرة. الملاحظات اللي تحت مولّدة تلقائيًا مع الداتا، مش كلام أولياء أمور حقيقيين، إلا اللي مكتوب عليها «من الجهاز» فدي اللي كتبتها أنت على الجهاز ده. الأرقام تحت بتوصف السجلات دي بس: مش نتائج أطفال حقيقيين، ومش عيّنة إحصائية، ومينفعش تتبني عليها أي استنتاج عن تحسّن الطلاب.</div></div>";
 
     html += '<div class="screen-head"><h2>لوحة المتابعة</h2>';
     html += "<p>كل أسر الداتا التجريبية في مكان واحد: نتيجة تقييم الطفل، خريطة مهاراته، ورأي ولي الأمر.</p></div>";
@@ -219,7 +274,7 @@
     html += splitHtml();
     html += filtersHtml();
     html += '<div id="list"></div>';
-    html += '<div class="demo-note" style="margin-top:16px">مفيش سيرفر ولا حسابات: الآراء اللي بتتسجل من «ملف ولي الأمر» بتتحفظ في المتصفح ده بس، وبتظهر هنا على نفس الجهاز. الأرقام كلها من بيانات مولّدة، مش من أطفال حقيقيين.</div>';
+    html += '<div class="demo-note" style="margin-top:16px">مفيش سيرفر ولا حسابات: الآراء والملاحظات اللي بتتسجل من «ملف ولي الأمر» بتتحفظ في المتصفح ده بس، وبتظهر هنا على نفس الجهاز. كل الملاحظات التانية مولّدة مع الداتا التجريبية، والأرقام كلها من بيانات مولّدة، مش من أطفال حقيقيين.</div>';
     view.innerHTML = html;
     renderList();
   }
@@ -228,10 +283,12 @@
     var t = e.target.closest ? e.target.closest("[data-act]") : null;
     if (!t) return;
     if (t.getAttribute("data-act") === "clear") {
-      filters = { grade: "", subject: "", verdict: "", q: "" };
+      filters = { grade: "", subject: "", verdict: "", q: "", note: "", noteKind: "" };
       var g = document.getElementById("fGrade"), s = document.getElementById("fSubject"),
-        v = document.getElementById("fVerdict"), q = document.getElementById("fQ");
+        v = document.getElementById("fVerdict"), q = document.getElementById("fQ"),
+        n = document.getElementById("fNote"), k = document.getElementById("fNoteKind");
       if (g) g.value = ""; if (s) s.value = ""; if (v) v.value = ""; if (q) q.value = "";
+      if (n) n.value = ""; if (k) k.value = "";
       renderList();
     }
   });
@@ -241,14 +298,20 @@
     if (id === "fGrade") { filters.grade = e.target.value; renderList(); }
     if (id === "fSubject") { filters.subject = e.target.value; renderList(); }
     if (id === "fVerdict") { filters.verdict = e.target.value; renderList(); }
+    if (id === "fNoteKind") { filters.noteKind = e.target.value; renderList(); }
   });
 
   var qTimer = null;
   view.addEventListener("input", function (e) {
-    if (!e.target || e.target.id !== "fQ") return;
+    if (!e.target) return;
+    var id = e.target.id;
+    if (id !== "fQ" && id !== "fNote") return;
     var val = e.target.value;
     if (qTimer) clearTimeout(qTimer);
-    qTimer = setTimeout(function () { filters.q = val; renderList(); }, 120);
+    qTimer = setTimeout(function () {
+      if (id === "fQ") filters.q = val; else filters.note = val;
+      renderList();
+    }, 120);
   });
 
   if (wide && wide.addEventListener) {
