@@ -26,6 +26,10 @@
     return String(v == null ? "" : v).replace(/[0-9]/g, function (d) { return AR[+d]; });
   }
 
+  function pluralSkills(n) {
+    return n === 1 ? "مهارة" : n === 2 ? "مهارتين" : "مهارات";
+  }
+
   function gradeById(id) {
     for (var i = 0; i < GRADES.length; i++) if (GRADES[i].id === id) return GRADES[i];
     return null;
@@ -388,7 +392,7 @@
 
     html += '<div style="margin-top:18px">';
     if (mastered < total) {
-      html += '<button class="btn btn-primary" data-act="plan">ابدأ خطة التدريب (' + ar(total - mastered) + " " + ((total - mastered) === 1 ? "مهارة" : "مهارات") + ")</button>";
+      html += '<button class="btn btn-primary" data-act="plan">ابدأ خطة التدريب (' + ar(total - mastered) + " " + pluralSkills(total - mastered) + ")</button>";
     } else {
       html += '<button class="btn btn-primary" data-act="recheck">أعد التقييم على كل المهارات</button>';
     }
@@ -424,7 +428,7 @@
     html += '<section class="screen">';
     html += '<div class="screen-head"><h2>خطة التدريب</h2>';
     if (groups.length) {
-      html += "<p>" + ar(groups.length) + (groups.length === 1 ? " مهارة محتاجة تدريب" : " مهارات محتاجين تدريب") + ". كل مهارة فيها شرح سطرين وسؤالين قصيرين، وبعدهم إعادة تقييم على المهارات دي بس.</p>";
+      html += "<p>" + ar(groups.length) + " " + pluralSkills(groups.length) + (groups.length === 1 ? " محتاجة تدريب" : " محتاجين تدريب") + ". كل مهارة فيها شرح سطرين وسؤالين قصيرين، وبعدهم إعادة تقييم على المهارات دي بس.</p>";
     } else {
       html += "<p>مفيش مهارة محتاجة تدريب في التقييم ده.</p>";
     }
@@ -546,7 +550,7 @@
     html += "<p>قارنّا أول تقييم بإعادة التقييم على نفس المهارات اللي كانت محتاجة تدريب.</p></div>";
 
     html += '<div class="card summary">';
-    html += '<div class="summary-num"><b>' + ar(improved.length) + "</b><span>من " + ar(rechecked.length) + " مهارة بقت متقنة</span></div>";
+    html += '<div class="summary-num"><b>' + ar(improved.length) + "</b><span>من " + ar(rechecked.length) + " " + pluralSkills(rechecked.length) + " متقنة</span></div>";
     html += '<div class="summary-bar"><span style="width:' + (rechecked.length ? Math.round((improved.length / rechecked.length) * 100) : 0) + '%"></span></div>';
     html += "<p>" + (improved.length === rechecked.length ? "كل المهارات اللي كانت محتاجة تدريب بقت متقنة في إعادة التقييم." : "في مهارات لسه محتاجة تدريب، وده طبيعي: خطة تانية على المهارات دي هو الخطوة الجاية.") + "</p>";
     html += "</div>";
