@@ -88,6 +88,8 @@
       var wpct = Math.round((s.after / 2) * 100);
       html += '<div class="meter"><span style="width:' + wpct + '%"></span></div>';
       html += '<p class="skill-meta">قبل التدريب: ' + ar(s.before) + " من ٢ صح — بعد التدريب: " + ar(s.after) + " من ٢ صح</p>";
+      var advice = s.advice ? (s.ok ? (s.advice.ok || s.advice.weak) : (s.advice.weak || s.advice.ok)) : "";
+      if (advice) html += '<p class="skill-advice">' + ar(advice) + "</p>";
       html += "</li>";
     });
     html += "</ul>";
@@ -117,6 +119,25 @@
 
     html += '<div style="margin-top:16px">' + skillsBlock(f) + "</div>";
 
+    var savedNote = saved && saved.note ? String(saved.note).trim() : "";
+    var shownNote = savedNote || f.note || "";
+    html += '<div class="card note-card">';
+    html += "<h3>ملاحظة ولي الأمر</h3>";
+    if (shownNote) {
+      if (savedNote) {
+        html += '<div class="note-current note-current--device"><span class="note-tag note-tag--device">من الجهاز</span>';
+        html += '<p class="note-text">' + esc(shownNote) + "</p></div>";
+        html += '<p class="note-why">الملاحظة دي كتبتها أنت على الجهاز ده، وهي اللي بتظهر في لوحة المتابعة بدل الملاحظة المولّدة.</p>';
+      } else {
+        html += '<div class="note-current"><span class="note-tag">ملاحظة مولّدة للتجربة</span>';
+        html += '<p class="note-text">' + esc(shownNote) + "</p></div>";
+        html += '<p class="note-why">الملاحظة دي مولّدة مع الداتا التجريبية زي باقي الملف، مش كلام ولي أمر حقيقي. لو كتبت ملاحظتك تحت وحفظت، هي اللي هتظهر في اللوحة بدلها.</p>';
+      }
+    } else {
+      html += '<p class="note-why">مفيش ملاحظة على الملف ده.</p>';
+    }
+    html += "</div>";
+
     html += '<div class="card ask">';
     html += "<h3>ابني اتحسن؟</h3>";
     html += '<p>إجابتك بتتسجل على الجهاز ده بس، وبتظهر في لوحة المتابعة عند المسؤول. مفيش حد تاني بيشوفها.</p>';
@@ -128,7 +149,8 @@
     html += "</div>";
 
     html += '<div class="note-box"><label for="note">ملاحظة قصيرة (اختياري)</label>';
-    html += '<textarea id="note" maxlength="' + MAX_NOTE + '" placeholder="مثال: بقى يحل الواجب لوحده.">' + esc(saved ? saved.note || "" : "") + "</textarea>";
+    var ph = savedNote ? "مثال: بقى يحل الواجب لوحده." : "اكتب ملاحظتك هنا لو حابب تستبدل الملاحظة المولّدة.";
+    html += '<textarea id="note" maxlength="' + MAX_NOTE + '" placeholder="' + esc(ph) + '">' + esc(savedNote) + "</textarea>";
     html += '<p class="counter-note" id="noteCount"></p></div>';
 
     html += '<div class="btn-row"><button class="btn btn-primary" data-act="save"' + (picked ? "" : " disabled") + ">احفظ رأيي</button></div>";
@@ -146,7 +168,7 @@
     html += '<button class="btn btn-ghost" data-act="home">افتح ملف عائلة تانية</button>';
     html += "</div>";
 
-    html += '<div class="demo-note">الملف ده لأسرة وهمية مولّدة للتجربة، ومفيش طفل حقيقي ورا الأرقام دي. رأيك أنت بس هو اللي بيتحفظ، وبيروح للوحة المتابعة على نفس الجهاز.</div>';
+    html += '<div class="demo-note">الملف ده لأسرة وهمية مولّدة للتجربة، ومفيش طفل حقيقي ورا الأرقام دي. الملاحظة المولّدة وملاحظات المهارات جزء من المحتوى التجريبي. رأيك أنت بس هو اللي بيتحفظ، وبيروح للوحة المتابعة على نفس الجهاز.</div>';
     html += "</section>";
     view.innerHTML = html;
     updateCounter();
