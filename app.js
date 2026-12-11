@@ -123,6 +123,7 @@
         id: s.id,
         name: s.name,
         note: s.note || "",
+        advice: s.advice || null,
         correct: rec.correct,
         total: rec.total,
         wrong: rec.wrong || [],
@@ -363,7 +364,8 @@
 
     html += '<section class="screen">';
     html += '<div class="screen-head"><h2>خريطة المهارات</h2>';
-    html += "<p>" + gradeById(state.grade).label + "، " + subjectById(state.subject).label + ". كل سؤال في التقييم بيقيس مهارة واحدة، والمهارة بتتقفل لما تجاوب على أسئلتها كلها صح.</p></div>";
+    html += "<p>" + gradeById(state.grade).label + "، " + subjectById(state.subject).label + ". كل سؤال في التقييم بيقيس مهارة واحدة، والمهارة بتتقفل لما تجاوب على أسئلتها كلها صح.</p>";
+    html += '<p class="map-hint">تحت كل مهارة ملاحظة قصيرة تقول المطلوب منها، أو اللي تكمّل عليه لو اتقنتها. الملاحظات دي مكتوبة مع المحتوى التجريبي، مش تقرير من مدرس حقيقي.</p></div>';
 
     html += '<div class="card summary">';
     html += '<div class="summary-num"><b>' + ar(mastered) + "</b><span>من " + ar(total) + " مهارات اتقنت</span></div>";
@@ -381,6 +383,10 @@
       var wpct = r.total ? Math.round((r.correct / r.total) * 100) : 0;
       html += '<div class="meter"><span style="width:' + wpct + '%"></span></div>';
       html += '<p class="skill-meta">' + ar(r.correct) + " من " + ar(r.total) + " صح" + (r.measured === "recheck" ? "، بعد إعادة التقييم" : "") + "</p>";
+      var advice = r.advice ? (r.mastered ? (r.advice.ok || r.advice.weak) : (r.advice.weak || r.advice.ok)) : "";
+      if (advice) {
+        html += '<p class="skill-advice">' + ar(advice) + "</p>";
+      }
       if (r.wrong.length) {
         html += '<ul class="wrong">';
         r.wrong.forEach(function (w) {
