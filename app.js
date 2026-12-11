@@ -164,7 +164,7 @@
 
     html += '<section class="screen">';
     html += '<div class="hero">';
-    html += '<p class="eyebrow">تقييم · مهارات · تدريب</p>';
+    html += '<p class="eyebrow">تقييم ومهارات وتدريب</p>';
     html += "<h1>اعرف الطالب واقف فين، وخطوته الجاية.</h1>";
     html += '<p class="lead">اختار الصف والمادة، جاوب أسئلة قصيرة، وبعدها تشوف خريطة مهارات: إيه اللي اتقنه، وإيه اللي محتاج تدريب، وخطة على اللي ناقص.</p>';
     html += "</div>";
@@ -360,7 +360,7 @@
 
     html += '<section class="screen">';
     html += '<div class="screen-head"><h2>خريطة المهارات</h2>';
-    html += "<p>" + gradeById(state.grade).label + " · " + subjectById(state.subject).label + ". كل سؤال في التقييم بيقيس مهارة واحدة، والمهارة بتتقفل لما تجاوب على أسئلتها كلها صح.</p></div>";
+    html += "<p>" + gradeById(state.grade).label + "، " + subjectById(state.subject).label + ". كل سؤال في التقييم بيقيس مهارة واحدة، والمهارة بتتقفل لما تجاوب على أسئلتها كلها صح.</p></div>";
 
     html += '<div class="card summary">';
     html += '<div class="summary-num"><b>' + ar(mastered) + "</b><span>من " + ar(total) + " مهارات اتقنت</span></div>";
@@ -377,12 +377,12 @@
       html += '<span class="chip ' + (r.mastered ? "chip-ok" : "chip-warn") + '">' + (r.mastered ? "اتقنت" : "محتاج تدريب") + "</span></div>";
       var wpct = r.total ? Math.round((r.correct / r.total) * 100) : 0;
       html += '<div class="meter"><span style="width:' + wpct + '%"></span></div>';
-      html += '<p class="skill-meta">' + ar(r.correct) + " من " + ar(r.total) + " صح" + (r.measured === "recheck" ? " · بعد إعادة التقييم" : "") + "</p>";
+      html += '<p class="skill-meta">' + ar(r.correct) + " من " + ar(r.total) + " صح" + (r.measured === "recheck" ? "، بعد إعادة التقييم" : "") + "</p>";
       if (r.wrong.length) {
         html += '<ul class="wrong">';
         r.wrong.forEach(function (w) {
           html += "<li><span class=\"wq\">" + ar(w.text) + "</span>";
-          html += '<span class="wa">إجابتك: ' + ar(w.picked) + " · الصح: " + ar(w.right) + "</span></li>";
+          html += '<span class="wa">إجابتك: ' + ar(w.picked) + "، الصح: " + ar(w.right) + "</span></li>";
         });
         html += "</ul>";
       }
@@ -567,7 +567,7 @@
       html += '<span class="chip ' + (r.mastered ? "chip-ok" : "chip-warn") + '">' + (r.mastered ? "اتقنت" : "محتاج تدريب") + "</span>";
       html += "</div>";
       if (r.before) {
-        html += '<p class="cmp-counts">قبل: ' + ar(r.before.correct) + " من " + ar(r.before.total) + " · بعد: " + ar(r.correct) + " من " + ar(r.total) + "</p>";
+        html += '<p class="cmp-counts">قبل: ' + ar(r.before.correct) + " من " + ar(r.before.total) + "، بعد: " + ar(r.correct) + " من " + ar(r.total) + "</p>";
       }
       html += "</li>";
     });
