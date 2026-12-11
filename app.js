@@ -179,8 +179,11 @@
     html += '<div class="field"><span class="field-label">المادة</span><div class="subjects">';
     SUBJECTS.forEach(function (su) {
       var on = s === su.id ? ' aria-pressed="true"' : ' aria-pressed="false"';
-      var sub = g ? RG.content[g + "-" + su.id] : null;
-      var meta = sub ? ar(sub.skills.length) + " مهارات" : "تقييم قصير";
+      var cnt = 0;
+      Object.keys(RG.content).forEach(function (k) {
+        if (k.split("-")[1] === su.id && RG.content[k].skills) cnt = RG.content[k].skills.length;
+      });
+      var meta = cnt ? ar(cnt) + " مهارات" : "تقييم قصير";
       html += '<button class="subj" data-act="subject" data-id="' + su.id + '"' + on + ">" + su.label + "<small>" + meta + "</small></button>";
     });
     html += "</div></div>";
