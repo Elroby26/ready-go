@@ -215,10 +215,7 @@
 
   function hud() {
     var hearts = "";
-    for (var i = 0; i < MAX_LIVES; i++) {
-      if (i < G.lives) hearts += '<span class="heart">♥</span>';
-      else if (i < Math.max(G.lives, 0) + 1 && i === G.lives) hearts += '<span class="heart heart-empty">♡</span>';
-    }
+    for (var i = 0; i < G.lives && i < MAX_LIVES; i++) hearts += '<span class="heart">♥</span>';
     var html = '<div class="ghud">';
     html += '<span class="gpill gpill-lvl">المستوى ' + ar(G.level) + " · " + LEVEL_LABEL[G.level - 1] + "</span>";
     html += '<span class="gpill gpill-hearts" aria-label="قلوب">' + hearts + "</span>";
