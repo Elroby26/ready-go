@@ -52,7 +52,9 @@
     practice: {},
     first: null,
     recheck: null,
-    weak: []
+    weak: [],
+    extended: false,
+    drill: null
   };
 
   function content() {
@@ -93,6 +95,13 @@
       var q = c.recheck[sk];
       if (q && !q.id) q.id = k + "-r-" + sk;
     });
+    /* بنك الأسئلة الإضافي من bank.js: نفس شكل السؤال، وزيادة عليه مستوى صعوبة */
+    if (RG.bank && RG.bank[k]) {
+      c.bank = RG.bank[k];
+      Object.keys(c.bank).forEach(function (sk) {
+        (c.bank[sk] || []).forEach(function (q, i) { if (!q.id) q.id = k + "-k-" + sk + "-" + i; });
+      });
+    }
   });
 
   /* ---------- evaluation ---------- */
@@ -194,6 +203,10 @@
 
     if (ready) {
       html += '<p class="hint">' + ar(c.diagnostic.length) + " أسئلة على مستوى " + gradeById(g).label + " — " + subjectById(s).label + ". الأسئلة واحدة واحدة، وكل سؤال بيوريك الإجابة الصح على طول.</p>";
+      var extraCount = extendedExtra(c);
+      if (extraCount) {
+        html += '<button class="btn btn-ghost" data-act="start-extended">تقييم موسّع: ' + ar(c.diagnostic.length + extraCount) + " سؤال</button>";
+      }
     } else {
       html += '<p class="hint">اختار الصف والمادة الأول.</p>';
     }
@@ -215,6 +228,16 @@
       html += "</div>";
     }
 
+    if (ready) {
+      var gb = gameBest();
+      html += '<div class="game-invite">';
+      html += '<div class="ginvite-top"><span class="gbadge">تحدي</span><b>تحدي Ready Go</b></div>';
+      html += "<p>لعبة على نفس الأسئلة: ٣ مستويات، وقت بيعد، قلوب، وسلسلة إجابات صح بتضاعف النقاط.</p>";
+      if (gb) html += '<p class="ginvite-best">أحسن نتيجة: ' + ar(gb.best) + " نقطة" + (gb.bestStreak ? " · أطول سلسلة " + ar(gb.bestStreak) : "") + "</p>";
+      html += '<button class="btn btn-gold" data-act="game">العب التحدي</button>';
+      html += "</div>";
+    }
+
     html += '<div class="demo-note">دي نسخة تجريبية: الطالب تجريبي والبيانات وهمية، مفيش حسابات ولا سيرفر، وكل حاجة بتتخزن على الجهاز ده بس.</div>';
     html += "</section>";
 
@@ -223,13 +246,27 @@
 
   /* ---------- quiz ---------- */
 
-  function startDiagnostic() {
+  function startDiagnostic(extended) {
     var c = content();
     if (!c) return;
     state.mode = "diag";
-    state.queue = c.diagnostic.map(function (q) {
-      return { id: q.id, skill: q.skill, t: q.t, o: q.o, a: q.a, e: q.e };
-    });
+    var queue = [];
+    var seen = {};
+    function push(q, skill) {
+      if (!q || seen[q.id]) return;
+      seen[q.id] = 1;
+      queue.push({ id: q.id, skill: skill || q.skill, t: q.t, o: q.o, a: q.a, e: q.e });
+    }
+    if (extended && c.bank) {
+      c.skills.forEach(function (s) {
+        c.diagnostic.forEach(function (q) { if (q.skill === s.id) push(q, s.id); });
+        (c.bank[s.id] || []).filter(function (q) { return q.lvl === 1; }).slice(0, 2).forEach(function (q) { push(q, s.id); });
+      });
+    } else {
+      c.diagnostic.forEach(function (q) { push(q, q.skill); });
+    }
+    state.queue = queue;
+    state.extended = !!extended;
     state.idx = 0;
     state.picked = null;
     state.answered = false;
@@ -386,6 +423,9 @@
       var advice = r.advice ? (r.mastered ? (r.advice.ok || r.advice.weak) : (r.advice.weak || r.advice.ok)) : "";
       if (advice) {
         html += '<p class="skill-advice">' + ar(advice) + "</p>";
+      }
+      if (bankCount(r.id)) {
+        html += '<button class="btn btn-ghost btn-mini" data-act="drill" data-skill="' + r.id + '">تدرب أكتر على المهارة دي (' + ar(bankCount(r.id)) + " أسئلة)</button>";
       }
       if (r.wrong.length) {
         html += '<ul class="wrong">';
@@ -592,6 +632,126 @@
     setView(html);
   }
 
+  /* ---------- بنك الأسئلة: عدّاد وتدريب إضافي ---------- */
+
+  function bankCount(skillId) {
+    var c = content();
+    if (!c || !c.bank || !c.bank[skillId]) return 0;
+    return c.bank[skillId].length;
+  }
+
+  function extendedExtra(c) {
+    if (!c.bank) return 0;
+    var n = 0;
+    c.skills.forEach(function (s) {
+      n += Math.min(2, (c.bank[s.id] || []).filter(function (q) { return q.lvl === 1; }).length);
+    });
+    return n;
+  }
+
+  function gameBest() {
+    try {
+      var raw = localStorage.getItem("readygo.game.v1");
+      var obj = raw ? JSON.parse(raw) : null;
+      var rec = obj && obj[runKey()];
+      return rec && rec.best ? rec : null;
+    } catch (e) { return null; }
+  }
+
+  function startDrill(skillId) {
+    var c = content();
+    if (!c || !c.bank || !c.bank[skillId]) return;
+    var qs = c.bank[skillId].slice().sort(function (a, b) { return a.lvl - b.lvl; });
+    state.drill = { skill: skillId, queue: qs, idx: 0, picks: {}, picked: null, answered: false, finished: false };
+    renderDrill();
+  }
+
+  function renderDrill() {
+    var d = state.drill;
+    if (!d) { renderMap(); return; }
+    var c = content();
+    var skill = null;
+    c.skills.forEach(function (s) { if (s.id === d.skill) skill = s; });
+    var total = d.queue.length;
+    var correct = 0;
+    d.queue.forEach(function (q) { if (d.picks[q.id] === q.a) correct++; });
+    var html = "";
+    state.screen = "drill";
+
+    html += '<section class="screen">';
+    html += '<div class="quiz-head"><div class="pills"><span class="pill pill-green">تدريب إضافي</span><span class="pill">' + (skill ? skill.name : "") + "</span></div>";
+    html += '<span class="counter">' + (d.finished ? "النتيجة" : "سؤال " + ar(d.idx + 1) + " من " + ar(total)) + "</span></div>";
+
+    if (d.finished) {
+      html += '<div class="card summary"><div class="summary-num"><b>' + ar(correct) + "</b><span>من " + ar(total) + " صح</span></div>";
+      html += '<div class="summary-bar"><span style="width:' + (total ? Math.round((correct / total) * 100) : 0) + '%"></span></div>';
+      html += "<p>" + (correct === total ? "كل أسئلة المهارة دي صح." : "الأسئلة دي للتمرين بس، ومش بتغيّر خريطة المهارات. التقييم وإعادة التقييم هما اللي بيقيسوا.") + "</p></div>";
+      html += '<div style="margin-top:16px">';
+      html += '<button class="btn btn-primary" data-act="drestart">أعد التدريب</button>';
+      html += '<button class="btn btn-ghost" data-act="map">ارجع لخريطة المهارات</button>';
+      html += "</div>";
+      html += "</section>";
+      setView(html);
+      return;
+    }
+
+    var q = d.queue[d.idx];
+    html += '<div class="progress" role="progressbar" aria-valuemin="0" aria-valuemax="' + total + '" aria-valuenow="' + d.idx + '"><span style="width:' + Math.round((d.idx / total) * 100) + '%"></span></div>';
+    html += '<div class="card qcard">';
+    html += '<p class="qtext">' + ar(q.t) + "</p>";
+    html += '<div class="opts" role="group" aria-label="الاختيارات">';
+    q.o.forEach(function (opt, i) {
+      var cls = "opt";
+      var attrs = ' data-act="dopt" data-i="' + i + '"';
+      if (d.answered) {
+        attrs = " disabled";
+        if (i === q.a) cls += " opt-ok";
+        else if (i === d.picked) cls += " opt-bad";
+        else cls += " opt-dim";
+      }
+      html += '<button class="' + cls + '"' + attrs + ">";
+      html += '<span class="opt-key">' + OPT_KEYS[i] + "</span>";
+      html += '<span class="opt-val">' + ar(opt) + "</span>";
+      html += "</button>";
+    });
+    html += "</div>";
+    if (d.answered) {
+      var ok = d.picked === q.a;
+      html += '<div class="feedback ' + (ok ? "fb-ok" : "fb-bad") + '"><span class="fb-title">' + (ok ? '<span class="ok">صح</span>' : '<span class="bad">الإجابة الصح: ' + ar(q.o[q.a]) + "</span>") + "</span>" + ar(q.e || "") + "</div>";
+    }
+    html += "</div>";
+    if (d.answered) {
+      var last = d.idx + 1 >= total;
+      html += '<div style="margin-top:16px"><button class="btn btn-primary" data-act="dnext">' + (last ? "شوف النتيجة" : "السؤال اللي بعده") + "</button></div>";
+    }
+    html += "</section>";
+    setView(html);
+  }
+
+  function pickDrill(i) {
+    var d = state.drill;
+    if (!d || d.answered) return;
+    var q = d.queue[d.idx];
+    d.picked = i;
+    d.answered = true;
+    d.picks[q.id] = i;
+    renderDrill();
+  }
+
+  function nextDrill() {
+    var d = state.drill;
+    if (!d || !d.answered) return;
+    if (d.idx + 1 < d.queue.length) {
+      d.idx++;
+      d.picked = null;
+      d.answered = false;
+      renderDrill();
+      return;
+    }
+    d.finished = true;
+    renderDrill();
+  }
+
   /* ---------- wiring ---------- */
 
   function onClick(e) {
@@ -600,7 +760,26 @@
     var act = t.getAttribute("data-act");
     if (act === "grade") { state.grade = t.getAttribute("data-id"); renderStart(); return; }
     if (act === "subject") { state.subject = t.getAttribute("data-id"); renderStart(); return; }
-    if (act === "start") { startDiagnostic(); return; }
+    if (act === "start") { startDiagnostic(false); return; }
+    if (act === "start-extended") { startDiagnostic(true); return; }
+    if (act === "drill") { startDrill(t.getAttribute("data-skill")); return; }
+    if (act === "dopt") { pickDrill(+t.getAttribute("data-i")); return; }
+    if (act === "dnext") { nextDrill(); return; }
+    if (act === "drestart") { if (state.drill) startDrill(state.drill.skill); return; }
+    if (act === "game") {
+      var gc = content();
+      if (!gc || !gc.bank || !RG.game) return;
+      RG.game.start({
+        content: gc,
+        gradeKey: runKey(),
+        gradeShort: gradeById(state.grade).short,
+        subjectLabel: subjectById(state.subject).label,
+        onExit: renderStart,
+        onAssess: function () { startDiagnostic(false); },
+        onPractice: function (skillId) { startDrill(skillId); }
+      });
+      return;
+    }
     if (act === "opt") { pickOption(+t.getAttribute("data-i")); return; }
     if (act === "next") { nextQuestion(); return; }
     if (act === "popt") { pickPractice(t.getAttribute("data-qid"), +t.getAttribute("data-i")); return; }
@@ -608,8 +787,8 @@
     if (act === "recheck") { startRecheck(state.weak.length ? state.weak : content().skills.map(function (s) { return s.id; })); return; }
     if (act === "map") { renderMap(); return; }
     if (act === "improve") { renderProgress(); return; }
-    if (act === "home") { state.first = null; state.recheck = null; state.weak = []; renderStart(); return; }
-    if (act === "restart") { startDiagnostic(); return; }
+    if (act === "home") { state.first = null; state.recheck = null; state.weak = []; state.drill = null; renderStart(); return; }
+    if (act === "restart") { startDiagnostic(false); return; }
     if (act === "resume") {
       var run = savedRun();
       if (!run || !run.first) { renderStart(); return; }
